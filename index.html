@@ -64,7 +64,8 @@
    (another browser, WhatsApp's own viewer, cleared data), it signs in anonymously and saves amins/<uid> = {code};
    the rules let that uid in while invites/<code> exists. The syndic takes access back by deleting it.
    The code stays in the address, so the same link, or an icon made from the page, works in any browser.
-   It only reads and writes months/<YYYY-MM> (and reads settings/main for the fee); the rules allow nothing else.
+   It only reads and writes months/<YYYY-MM> from January 2027 on; the rules allow nothing else. The collector sees nothing
+   of the years before (old debts, phones, the apartments' files), which the syndic's app keeps in the same project.
    Each document is one field, data, holding JSON text, as the syndic's app writes it.
    A write is refused if the document changed since it was read, so the page reloads it and tries again. */
 const KEY='AIzaSyCJ7h9t2kUnDVp6v-ZZIIx0K2d2c8pbRHo';
@@ -75,7 +76,11 @@ const APTS=22;
 const $=id=>document.getElementById(id);
 const say=(t,bad)=>{$('msg').textContent=t;$('msg').className=bad?'err':'muted'};
 
-let token='',tokenUntil=0,fee=50,doc=null,busy=false,nets={};
+let token='',tokenUntil=0,doc=null,busy=false;
+const FEE=50,FIRST='2027-01';
+/* internet subscribers, as in the syndic's app (user, 2026-12-27); 19 pays internet on its own.
+   ponytail: kept here, not read from the apartments (they hold the years before 2027). Change it when one joins or leaves. */
+const NETS={2:{},4:{},5:{},6:{},8:{},9:{},10:{},11:{},12:{},13:{},14:{},15:{},16:{},17:{},19:{own:true},21:{},22:{}};
 const NET=30; // internet, the syndic's own service: never in the building's cash
 
 async function join(code){
@@ -125,8 +130,8 @@ async function write(path,data,time){
 
 const monthId=()=>$('month').value;
 /* same rules as the syndic's app: internet from its month on; without a mark it follows the 50 DH, unless the apartment pays it on its own */
-const netOn=n=>!!nets[n]&&monthId()>=nets[n].from;
-const netIsPaid=(d,n)=>{const o=d?.netPaid?.[n];return o===undefined?!nets[n]?.own&&!!d?.paid?.[n]:!!o};
+const netOn=n=>!!NETS[n];
+const netIsPaid=(d,n)=>{const o=d?.netPaid?.[n];return o===undefined?!NETS[n]?.own&&!!d?.paid?.[n]:!!o};
 function button(cls,on,text,label,click){
   const b=document.createElement('button');
   b.type='button';b.className=cls;b.setAttribute('aria-pressed',on);b.disabled=busy;
@@ -143,21 +148,10 @@ function render(){
     row.append(btns);return row;
   }));
 }
-/* the subscribers come from the apartments; without that right the page still marks the 50 DH */
-async function readNets(){
-  const r=await fetch(API+DB+'/apartments?pageSize=100',{headers:{Authorization:'Bearer '+await auth()}});
-  if(!r.ok)return{};
-  const out={};
-  for(const d of (await r.json()).documents||[]){
-    try{const a=JSON.parse(d.fields?.data?.stringValue||'{}');if(a.internet)out[d.name.split('/').pop()]=a.internet}catch(e){}
-  }
-  return out;
-}
 async function load(){
   say('كنقرا…');
   try{
-    const s=await read('settings/main');if(s?.data.fee)fee=s.data.fee;
-    nets=await readNets();
+    if(!(monthId()>=FIRST))$('month').value=FIRST; // nothing before 2027, even typed by hand
     doc=await read('months/'+monthId());
     say('');render();
   }catch(e){fail(e)}
@@ -176,10 +170,10 @@ async function toggle(n,kind){
         done=on?'تسجل: الشقة '+n+' خلصات الأنترنت '+NET+' د':'تمسح الأنترنت ديال الشقة '+n;
       }else{
         const on=!d.paid[n];
-        if(on){d.paid[n]=fee;if(d.exempt)delete d.exempt[n];d.by={...d.by,[n]:'amin'};
+        if(on){d.paid[n]=FEE;if(d.exempt)delete d.exempt[n];d.by={...d.by,[n]:'amin'};
           if(netOn(n)&&d.netPaid?.[n]===undefined)d.netPaid={...d.netPaid,[n]:false}} // 50 DH alone does not pay the internet
         else{delete d.paid[n];if(d.by)delete d.by[n]}
-        done=on?'تسجل: الشقة '+n+' خلصات '+fee+' د':'تمسح الأداء ديال الشقة '+n;
+        done=on?'تسجل: الشقة '+n+' خلصات '+FEE+' د':'تمسح الأداء ديال الشقة '+n;
       }
       if(await write('months/'+monthId(),d,cur?.time)){
         doc=await read('months/'+monthId());
@@ -233,7 +227,7 @@ $('logout').onclick=()=>{if(!confirm('تخرج؟ غادي تحتاج الراب�
 $('month').onchange=load;
 
 const now=new Date(),cur=now.getFullYear()+'-'+String(now.getMonth()+1).padStart(2,'0');
-$('month').value=cur<'2027-01'?'2027-01':cur;
+$('month').value=cur<FIRST?FIRST:cur;
 function boot(){
   const code=location.hash.slice(1),signed=!!localStorage.getItem('aminRefresh');
   if(signed||!/^[A-Za-z0-9]{20,64}$/.test(code))return show(signed);
