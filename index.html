@@ -31,11 +31,9 @@
 <main>
   <h1>سانديك العمارة 09 · الأمين</h1>
 
-  <form class="card" id="login" hidden>
-    <p class="muted" style="margin-top:0">دخل الكود اللي عطاك السانديك. غير مرة وحدة: من بعد كتبقى داخل.</p>
-    <label>الكود<input id="password" type="password" inputmode="numeric" autocomplete="current-password" minlength="6" required></label>
-    <button class="primary" type="submit">دخول</button>
-  </form>
+  <div class="card" id="login" hidden>
+    <p style="margin:0">باش تدخل، حل الرابط اللي صيفط ليك السانديك في واتساب. غير مرة وحدة: من بعد كتبقى داخل.</p>
+  </div>
 
   <section id="app" hidden>
     <div class="card bar">
@@ -48,7 +46,9 @@
   <p id="msg" class="muted" role="status"></p>
 </main>
 <script>
-/* The collector's page: signs in to Firebase (project sandik-2027) and marks which apartment paid a month.
+/* The collector's page: marks which apartment paid a month, in Firebase (project sandik-2027).
+   No account to create: the syndic sends a link ending in #<invite code>. Opening it signs in anonymously and saves
+   amins/<uid> = {code}; the rules let that uid in while invites/<code> exists. The syndic takes access back by deleting it.
    It only reads and writes months/<YYYY-MM> (and reads settings/main for the fee); the rules allow nothing else.
    Each document is one field, data, holding JSON text, as the syndic's app writes it.
    A write is refused if the document changed since it was read, so the page reloads it and tries again. */
@@ -57,23 +57,25 @@ const DB='projects/sandik-2027/databases/(default)/documents';
 const API='https://firestore.googleapis.com/v1/';
 const AUTH='https://';
 const APTS=22;
-const EMAIL='amin@sandik-2027.firebaseapp.com'; // the collector's Firebase account; he only types its code (the password)
 const $=id=>document.getElementById(id);
 const say=(t,bad)=>{$('msg').textContent=t;$('msg').className=bad?'err':'muted'};
 
 let token='',tokenUntil=0,fee=50,doc=null,busy=false;
 
-async function signIn(password){
-  const email=EMAIL;
-  const r=await fetch(AUTH+'identitytoolkit.googleapis.com/v1/accounts:signInWithPassword?key='+KEY,{method:'POST',
-    headers:{'Content-Type':'application/json'},body:JSON.stringify({email,password,returnSecureToken:true})});
+async function join(code){
+  const r=await fetch(AUTH+'identitytoolkit.googleapis.com/v1/accounts:signUp?key='+KEY,{method:'POST',
+    headers:{'Content-Type':'application/json'},body:JSON.stringify({returnSecureToken:true})});
   const j=await r.json().catch(()=>({}));
-  if(!r.ok)throw Object.assign(new Error('login'),{status:r.status});
-  keep(j.idToken,j.refreshToken,j.expiresIn);
+  if(!r.ok)throw Object.assign(new Error('join'),{status:r.status});
+  token=j.idToken;tokenUntil=Date.now()+(Number(j.expiresIn)-60)*1000;
+  const w=await fetch(API+DB+':commit',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+token},
+    body:JSON.stringify({writes:[{update:{name:DB+'/amins/'+j.localId,fields:{code:{stringValue:code}}},currentDocument:{exists:false}}]})});
+  if(!w.ok)throw Object.assign(new Error('join'),{status:w.status});
+  localStorage.setItem('aminRefresh',j.refreshToken); // kept until he signs out, so the link is opened once
 }
 function keep(id,refresh,secs){
   token=id;tokenUntil=Date.now()+(Number(secs)-60)*1000;
-  localStorage.setItem('aminRefresh',refresh); // kept until he signs out, so the code is asked once
+  localStorage.setItem('aminRefresh',refresh);
 }
 async function auth(){
   if(token&&Date.now()<tokenUntil)return token;
@@ -147,7 +149,7 @@ async function toggle(n){
 }
 function fail(e){
   if(e.login||e.status===401){show(false);say('دخل من جديد.',true);return}
-  if(e.status===403){say('هاد الحساب ما عندوش الحق.',true);return}
+  if(e.status===403){localStorage.removeItem('aminRefresh');token='';show(false);say('الرابط ما بقاش صالح. طلب رابط جديد من السانديك.',true);return}
   say(e.message==='changed'?'تبدل الشهر من جهة أخرى. عاود.':'ما خدماتش. شوف الأنترنت وعاود.',true);
 }
 function show(signed){
@@ -156,17 +158,19 @@ function show(signed){
   if(signed)load();
 }
 
-$('login').onsubmit=async e=>{
-  e.preventDefault();say('كندخل…');
-  try{await signIn($('password').value);$('password').value='';show(true)}
-  catch(err){say(err.status===400?'الكود غالط.':'ما خدماتش. شوف الأنترنت.',true)}
-};
-$('logout').onclick=()=>{if(!confirm('تخرج؟ غادي تحتاج الكود باش تدخل عاود.'))return;localStorage.removeItem('aminRefresh');token='';doc=null;show(false);say('')};
+$('logout').onclick=()=>{if(!confirm('تخرج؟ غادي تحتاج الرابط ديال السانديك باش تدخل عاود.'))return;localStorage.removeItem('aminRefresh');token='';doc=null;show(false);say('')};
 $('month').onchange=load;
 
 const now=new Date(),cur=now.getFullYear()+'-'+String(now.getMonth()+1).padStart(2,'0');
 $('month').value=cur<'2027-01'?'2027-01':cur;
-show(!!localStorage.getItem('aminRefresh'));
+function boot(){
+  const code=location.hash.slice(1);
+  if(!/^[A-Za-z0-9]{20,64}$/.test(code)||localStorage.getItem('aminRefresh'))return show(!!localStorage.getItem('aminRefresh'));
+  history.replaceState(null,'',location.pathname+location.search); // the code leaves the address bar
+  say('كندخل…');
+  return join(code).then(()=>show(true),e=>{show(false);say(e.status===403?'الرابط ما صالحش. طلب رابط جديد من السانديك.':'ما خدماتش. شوف الأنترنت وحل الرابط عاود.',true)});
+}
+boot();
 </script>
 </body>
 </html>
