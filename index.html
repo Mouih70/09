@@ -32,8 +32,8 @@
   <h1>سانديك العمارة 09 · الأمين</h1>
 
   <form class="card" id="login" hidden>
-    <label>الإيميل<input id="email" type="email" autocomplete="username" required></label>
-    <label>كلمة السر<input id="password" type="password" autocomplete="current-password" required></label>
+    <p class="muted" style="margin-top:0">دخل الكود اللي عطاك السانديك. غير مرة وحدة: من بعد كتبقى داخل.</p>
+    <label>الكود<input id="password" type="password" inputmode="numeric" autocomplete="current-password" minlength="6" required></label>
     <button class="primary" type="submit">دخول</button>
   </form>
 
@@ -57,21 +57,23 @@ const DB='projects/sandik-2027/databases/(default)/documents';
 const API='https://firestore.googleapis.com/v1/';
 const AUTH='https://';
 const APTS=22;
+const EMAIL='amin@sandik-2027.firebaseapp.com'; // the collector's Firebase account; he only types its code (the password)
 const $=id=>document.getElementById(id);
 const say=(t,bad)=>{$('msg').textContent=t;$('msg').className=bad?'err':'muted'};
 
 let token='',tokenUntil=0,fee=50,doc=null,busy=false;
 
-async function signIn(email,password){
+async function signIn(password){
+  const email=EMAIL;
   const r=await fetch(AUTH+'identitytoolkit.googleapis.com/v1/accounts:signInWithPassword?key='+KEY,{method:'POST',
     headers:{'Content-Type':'application/json'},body:JSON.stringify({email,password,returnSecureToken:true})});
   const j=await r.json().catch(()=>({}));
   if(!r.ok)throw Object.assign(new Error('login'),{status:r.status});
-  keep(j.idToken,j.refreshToken,j.expiresIn,email);
+  keep(j.idToken,j.refreshToken,j.expiresIn);
 }
-function keep(id,refresh,secs,email){
+function keep(id,refresh,secs){
   token=id;tokenUntil=Date.now()+(Number(secs)-60)*1000;
-  localStorage.setItem('aminRefresh',refresh);if(email)localStorage.setItem('aminEmail',email);
+  localStorage.setItem('aminRefresh',refresh); // kept until he signs out, so the code is asked once
 }
 async function auth(){
   if(token&&Date.now()<tokenUntil)return token;
@@ -132,7 +134,7 @@ async function toggle(n){
       const d=cur?.data||{};
       d.paid=d.paid||{};d.expenses=d.expenses||[];d.extras=d.extras||[];
       const on=!d.paid[n];
-      if(on){d.paid[n]=fee;if(d.exempt)delete d.exempt[n];d.by={...d.by,[n]:localStorage.getItem('aminEmail')||''}}
+      if(on){d.paid[n]=fee;if(d.exempt)delete d.exempt[n];d.by={...d.by,[n]:'amin'}}
       else{delete d.paid[n];if(d.by)delete d.by[n]}
       if(await write('months/'+monthId(),d,cur?.time)){
         doc=await read('months/'+monthId());
@@ -150,21 +152,20 @@ function fail(e){
 }
 function show(signed){
   $('login').hidden=signed;$('app').hidden=!signed;
-  $('who').textContent=signed?'داخل بـ '+(localStorage.getItem('aminEmail')||''):'';
+  $('who').textContent=signed?'داخل كأمين. ضغط على الشقة اللي عطاتك الفلوس.':'';
   if(signed)load();
 }
 
 $('login').onsubmit=async e=>{
   e.preventDefault();say('كندخل…');
-  try{await signIn($('email').value.trim(),$('password').value);$('password').value='';show(true)}
-  catch(err){say(err.status===400?'الإيميل ولا كلمة السر غالطين.':'ما خدماتش. شوف الأنترنت.',true)}
+  try{await signIn($('password').value);$('password').value='';show(true)}
+  catch(err){say(err.status===400?'الكود غالط.':'ما خدماتش. شوف الأنترنت.',true)}
 };
-$('logout').onclick=()=>{localStorage.removeItem('aminRefresh');token='';doc=null;show(false);say('')};
+$('logout').onclick=()=>{if(!confirm('تخرج؟ غادي تحتاج الكود باش تدخل عاود.'))return;localStorage.removeItem('aminRefresh');token='';doc=null;show(false);say('')};
 $('month').onchange=load;
 
 const now=new Date(),cur=now.getFullYear()+'-'+String(now.getMonth()+1).padStart(2,'0');
 $('month').value=cur<'2027-01'?'2027-01':cur;
-$('email').value=localStorage.getItem('aminEmail')||'';
 show(!!localStorage.getItem('aminRefresh'));
 </script>
 </body>
