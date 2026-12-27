@@ -40,7 +40,7 @@
   <h1>سانديك العمارة 09 · الأمين</h1>
 
   <div class="card" id="login" hidden>
-    <p style="margin:0">باش تدخل، حل الرابط اللي صيفط ليك السانديك في واتساب. غير مرة وحدة: من بعد كتبقى داخل.</p>
+    <p style="margin:0">باش تدخل، حل الرابط اللي صيفط ليك السانديك في واتساب. ديما حل نفس الرابط.</p>
   </div>
 
   <div class="card" id="lock" hidden>
@@ -60,8 +60,10 @@
 </main>
 <script>
 /* The collector's page: marks which apartment paid a month, in Firebase (project sandik-2027).
-   No account to create: the syndic sends a link ending in #<invite code>. Opening it signs in anonymously and saves
-   amins/<uid> = {code}; the rules let that uid in while invites/<code> exists. The syndic takes access back by deleting it.
+   No account to create: the syndic sends a link ending in #<invite code>. Opened in a browser with no session yet
+   (another browser, WhatsApp's own viewer, cleared data), it signs in anonymously and saves amins/<uid> = {code};
+   the rules let that uid in while invites/<code> exists. The syndic takes access back by deleting it.
+   The code stays in the address, so the same link, or an icon made from the page, works in any browser.
    It only reads and writes months/<YYYY-MM> (and reads settings/main for the fee); the rules allow nothing else.
    Each document is one field, data, holding JSON text, as the syndic's app writes it.
    A write is refused if the document changed since it was read, so the page reloads it and tries again. */
@@ -85,7 +87,7 @@ async function join(code){
   const w=await fetch(API+DB+':commit',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+token},
     body:JSON.stringify({writes:[{update:{name:DB+'/amins/'+j.localId,fields:{code:{stringValue:code}}},currentDocument:{exists:false}}]})});
   if(!w.ok)throw Object.assign(new Error('join'),{status:w.status});
-  localStorage.setItem('aminRefresh',j.refreshToken); // kept until he signs out, so the link is opened once
+  localStorage.setItem('aminRefresh',j.refreshToken); // this browser stays signed in until he signs out
 }
 function keep(id,refresh,secs){
   token=id;tokenUntil=Date.now()+(Number(secs)-60)*1000;
@@ -225,17 +227,18 @@ function show(signed){
   if(signed)load();
 }
 
-$('logout').onclick=()=>{if(!confirm('تخرج؟ غادي تحتاج الرابط ديال السانديك باش تدخل عاود.'))return;localStorage.removeItem('aminRefresh');token='';doc=null;show(false);say('')};
+$('logout').onclick=()=>{if(!confirm('تخرج؟ غادي تحتاج الرابط ديال السانديك باش تدخل عاود.'))return;
+  history.replaceState(null,'',location.pathname+location.search); // or reloading would sign in again
+  localStorage.removeItem('aminRefresh');token='';doc=null;unlocked=false;show(false);say('')};
 $('month').onchange=load;
 
 const now=new Date(),cur=now.getFullYear()+'-'+String(now.getMonth()+1).padStart(2,'0');
 $('month').value=cur<'2027-01'?'2027-01':cur;
 function boot(){
-  const code=location.hash.slice(1);
-  if(!/^[A-Za-z0-9]{20,64}$/.test(code)||localStorage.getItem('aminRefresh'))return show(!!localStorage.getItem('aminRefresh'));
-  history.replaceState(null,'',location.pathname+location.search); // the code leaves the address bar
+  const code=location.hash.slice(1),signed=!!localStorage.getItem('aminRefresh');
+  if(signed||!/^[A-Za-z0-9]{20,64}$/.test(code))return show(signed);
   say('كندخل…');
-  return join(code).then(()=>{unlocked=true;show(true)},e=>{show(false);say(e.status===403?'الرابط ما صالحش. طلب رابط جديد من السانديك.':'ما خدماتش. شوف الأنترنت وحل الرابط عاود.',true)});
+  return join(code).then(()=>{say('');show(true)},e=>{show(false);say(e.status===403?'الرابط ما صالحش. طلب رابط جديد من السانديك.':'ما خدماتش. شوف الأنترنت وحل الرابط عاود.',true)});
 }
 boot();
 </script>
