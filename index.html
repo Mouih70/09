@@ -5,6 +5,9 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="robots" content="noindex">
 <meta name="theme-color" content="#0f766e">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon-192.png">
 <title>العمارة 09 · الأمين</title>
 <style>
   :root{--bg:#f2f5f4;--ink:#15302b;--muted:#667a76;--line:#e1e8e6;--brand:#0f766e;--ok:#15803d;--okbg:#dcfce7;--okline:#4ade80;--net:#2563eb;--bad:#b91c1c}
@@ -116,6 +119,12 @@
   </div>
 
   <section id="app" hidden>
+    <div class="card center" id="install" hidden>
+      <div class="emoji" aria-hidden="true">📲</div>
+      <p>دير هاد الصفحة تطبيق فالتيليفون، وحلها من الشاشة بحال أي تطبيق.</p>
+      <button class="big primary" id="installBtn" type="button">نزل التطبيق</button>
+    </div>
+
     <div class="card boxcard">
       <div class="lbl">عندك فالصندوق</div>
       <div class="sum"><span id="box">0</span><small>درهم</small></div>
@@ -471,6 +480,12 @@ function boot(){
 }
 /* the link opened again in this same tab only changes the part after #, which does not reload the page */
 window.addEventListener('hashchange',()=>{if(linkCode())boot()});
+/* Chrome offers to install the page as an app (manifest.webmanifest): the card shows only when it can.
+   The app opens /09/ without the code; this browser kept it (aminCode), so the L pattern is enough. */
+let installEv=null;
+addEventListener('beforeinstallprompt',e=>{e.preventDefault();installEv=e;$('install').hidden=false});
+addEventListener('appinstalled',()=>{installEv=null;$('install').hidden=true});
+$('installBtn').onclick=()=>{const e=installEv;if(!e)return;installEv=null;$('install').hidden=true;e.prompt()};
 boot();
 </script>
 </body>
