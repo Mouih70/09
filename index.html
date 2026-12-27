@@ -19,6 +19,8 @@
   .row:first-child{border-top:0}
   .row b{font-size:17px}
   .pay{min-width:110px}
+  .btns{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end}
+  .net{min-width:96px}
   .pay[aria-pressed=true]{background:#0E6F60;border-color:#0E6F60;color:#fff}
   .muted{color:#5f6f6b;font-size:14px}
   .bar{display:flex;gap:8px;align-items:end}
@@ -60,7 +62,8 @@ const APTS=22;
 const $=id=>document.getElementById(id);
 const say=(t,bad)=>{$('msg').textContent=t;$('msg').className=bad?'err':'muted'};
 
-let token='',tokenUntil=0,fee=50,doc=null,busy=false;
+let token='',tokenUntil=0,fee=50,doc=null,busy=false,nets={};
+const NET=30; // internet, the syndic's own service: never in the building's cash
 
 async function join(code){
   const r=await fetch(AUTH+'identitytoolkit.googleapis.com/v1/accounts:signUp?key='+KEY,{method:'POST',
@@ -108,39 +111,66 @@ async function write(path,data,time){
 }
 
 const monthId=()=>$('month').value;
+/* same rules as the syndic's app: internet from its month on; without a mark it follows the 50 DH, unless the apartment pays it on its own */
+const netOn=n=>!!nets[n]&&monthId()>=nets[n].from;
+const netIsPaid=(d,n)=>{const o=d?.netPaid?.[n];return o===undefined?!nets[n]?.own&&!!d?.paid?.[n]:!!o};
+function button(cls,on,text,label,click){
+  const b=document.createElement('button');
+  b.type='button';b.className=cls;b.setAttribute('aria-pressed',on);b.disabled=busy;
+  b.setAttribute('aria-label',label);b.textContent=text;b.onclick=click;return b;
+}
 function render(){
   const paid=doc?.data.paid||{};
   $('list').replaceChildren(...Array.from({length:APTS},(_,i)=>{
-    const n=i+1,on=!!paid[n],row=document.createElement('div'),b=document.createElement('button');
-    row.className='row';row.innerHTML='<b>الشقة '+n+'</b>';
-    b.type='button';b.className='pay';b.setAttribute('aria-pressed',on);b.disabled=busy;
-    b.setAttribute('aria-label','الشقة '+n+(on?' خلصات':' ما خلصاتش'));
-    b.textContent=on?'خلصات '+paid[n]+' د':'ما خلصاتش';
-    b.onclick=()=>toggle(n);
-    row.append(b);return row;
+    const n=i+1,on=!!paid[n],row=document.createElement('div'),btns=document.createElement('div');
+    row.className='row';row.innerHTML='<b>الشقة '+n+'</b>';btns.className='btns';
+    if(netOn(n)){const net=netIsPaid(doc?.data,n);
+      btns.append(button('pay net',net,net?'أنترنت '+NET+' د ✓':'أنترنت '+NET+' د','الشقة '+n+(net?' خلصات الأنترنت':' ما خلصاتش الأنترنت'),()=>toggle(n,'net')))}
+    btns.append(button('pay',on,on?'خلصات '+paid[n]+' د':'ما خلصاتش','الشقة '+n+(on?' خلصات':' ما خلصاتش'),()=>toggle(n,'fee')));
+    row.append(btns);return row;
   }));
+}
+/* the subscribers come from the apartments; without that right the page still marks the 50 DH */
+async function readNets(){
+  const r=await fetch(API+DB+'/apartments?pageSize=100',{headers:{Authorization:'Bearer '+await auth()}});
+  if(!r.ok)return{};
+  const out={};
+  for(const d of (await r.json()).documents||[]){
+    try{const a=JSON.parse(d.fields?.data?.stringValue||'{}');if(a.internet)out[d.name.split('/').pop()]=a.internet}catch(e){}
+  }
+  return out;
 }
 async function load(){
   say('كنقرا…');
   try{
     const s=await read('settings/main');if(s?.data.fee)fee=s.data.fee;
+    nets=await readNets();
     doc=await read('months/'+monthId());
     say('');render();
   }catch(e){fail(e)}
 }
-async function toggle(n){
+async function toggle(n,kind){
   if(busy)return;busy=true;render();
   try{
     for(let tries=0;;tries++){
       const cur=await read('months/'+monthId());
       const d=cur?.data||{};
       d.paid=d.paid||{};d.expenses=d.expenses||[];d.extras=d.extras||[];
-      const on=!d.paid[n];
-      if(on){d.paid[n]=fee;if(d.exempt)delete d.exempt[n];d.by={...d.by,[n]:'amin'}}
-      else{delete d.paid[n];if(d.by)delete d.by[n]}
+      let done;
+      if(kind==='net'){
+        const on=!netIsPaid(d,n);
+        d.netPaid={...d.netPaid,[n]:on};d.netBy={...d.netBy,[n]:'amin'};
+        done=on?'تسجل: الشقة '+n+' خلصات الأنترنت '+NET+' د':'تمسح الأنترنت ديال الشقة '+n;
+      }else{
+        const on=!d.paid[n];
+        if(on){d.paid[n]=fee;if(d.exempt)delete d.exempt[n];d.by={...d.by,[n]:'amin'};
+          if(netOn(n)&&d.netPaid?.[n]===undefined)d.netPaid={...d.netPaid,[n]:false}} // 50 DH alone does not pay the internet
+        else{delete d.paid[n];if(d.by)delete d.by[n]}
+        done=on?'تسجل: الشقة '+n+' خلصات '+fee+' د':'تمسح الأداء ديال الشقة '+n;
+      }
       if(await write('months/'+monthId(),d,cur?.time)){
         doc=await read('months/'+monthId());
-        say(on?'تسجل: الشقة '+n+' خلصات '+fee+' د':'تمسح الأداء ديال الشقة '+n);break;
+        say(done);break;
       }
       if(tries>=2)throw new Error('changed');
     }
