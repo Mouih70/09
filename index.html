@@ -2,86 +2,212 @@
 <html lang="ar" dir="rtl">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="robots" content="noindex">
-<title>سانديك 2027 · الأمين</title>
+<meta name="theme-color" content="#0f766e">
+<title>العمارة 09 · الأمين</title>
 <style>
-  body{margin:0;font-family:system-ui,sans-serif;background:#f1f4f3;color:#1d2b28}
-  main{max-width:520px;margin:0 auto;padding:16px}
-  h1{font-size:20px;margin:8px 0 16px}
-  .card{background:#fff;border:1px solid #d9e1df;border-radius:14px;padding:16px;margin-bottom:12px}
-  label{display:block;margin:0 0 10px;font-size:14px}
-  input{display:block;width:100%;box-sizing:border-box;margin-top:4px;padding:10px;font-size:16px;border:1px solid #c5d0cd;border-radius:10px}
-  button{font:inherit;cursor:pointer;border-radius:10px;border:1px solid #1F4E8C;padding:10px 14px}
-  .primary{background:#1F4E8C;color:#fff}
-  .ghost{background:#fff;color:#1F4E8C}
-  .row{display:flex;align-items:center;justify-content:space-between;padding:12px 0;border-top:1px solid #edf1f0}
-  .row:first-child{border-top:0}
-  .row b{font-size:17px}
-  .pay{min-width:110px}
-  .btns{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end}
-  .net{min-width:96px}
-  .pay[aria-pressed=true]{background:#0E6F60;border-color:#0E6F60;color:#fff}
-  .muted{color:#5f6f6b;font-size:14px}
-  .bar{display:flex;gap:8px;align-items:end}
-  .bar label{flex:1;margin:0}
-  #msg{min-height:20px}
-  .err{color:#a8322d}
+  :root{--bg:#f2f5f4;--ink:#15302b;--muted:#667a76;--line:#e1e8e6;--brand:#0f766e;--ok:#15803d;--okbg:#dcfce7;--okline:#4ade80;--net:#2563eb;--bad:#b91c1c}
+  *{box-sizing:border-box}
+  [hidden]{display:none!important}
+  body{margin:0;font-family:system-ui,"Segoe UI","Noto Sans Arabic",Tahoma,sans-serif;background:var(--bg);color:var(--ink);-webkit-tap-highlight-color:transparent}
+  button{font:inherit;color:inherit;cursor:pointer}
+  button:disabled{cursor:default;opacity:.55}
+  header{background:linear-gradient(140deg,#0f766e,#134e4a);color:#fff;padding:18px 18px 58px}
+  .top{max-width:480px;margin:0 auto;display:flex;align-items:center;justify-content:space-between;gap:12px}
+  h1{font-size:21px;margin:0}
+  .top small{opacity:.8;font-size:13px}
+  .ghost{background:rgba(255,255,255,.14);border:1px solid rgba(255,255,255,.35);color:#fff;border-radius:999px;padding:7px 14px;font-size:14px}
+  main{max-width:480px;margin:-42px auto 0;padding:0 14px 96px}
+  .card{background:#fff;border-radius:20px;padding:16px;margin-bottom:14px;box-shadow:0 1px 2px rgba(16,40,36,.06),0 8px 24px rgba(16,40,36,.07)}
+  .center{text-align:center}
+  .emoji{font-size:34px;line-height:1;margin:4px 0 8px}
+  .center p{margin:0 0 4px;font-size:16px;line-height:1.7}
+  .boxcard{background:linear-gradient(160deg,#fff,#f0fdfa)}
+  .boxcard .lbl{color:var(--muted);font-size:14px}
+  .boxcard .sum{font-size:42px;font-weight:800;line-height:1.15;margin:2px 0 10px;font-variant-numeric:tabular-nums}
+  .boxcard .sum small{font-size:16px;font-weight:600;color:var(--muted);margin-inline-start:6px}
+  .split{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  .split div{background:#f6f8f7;border-radius:14px;padding:8px 12px}
+  .split small{display:block;color:var(--muted);font-size:12px}
+  .split b{font-size:18px;font-variant-numeric:tabular-nums}
+  .split .in b{color:var(--ok)}
+  .split .out b{color:#c2410c}
+  .netline{display:flex;align-items:center;gap:8px;margin-top:10px;font-size:14px;color:#1e3a8a}
+  .since{display:block;margin-top:8px;color:var(--muted);font-size:12px}
+  .monthbar{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:10px}
+  .arrow{width:48px;height:48px;border-radius:50%;border:0;background:#e6f4f1;color:var(--brand);font-size:22px;font-weight:700;flex:none}
+  .mname{text-align:center}
+  .mname b{display:block;font-size:20px}
+  .mname small{color:var(--muted);font-size:12px}
+  .sec{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px}
+  h2{font-size:17px;margin:0}
+  .pill{background:#e6f4f1;color:var(--brand);border-radius:999px;padding:4px 10px;font-size:13px;font-weight:700;font-variant-numeric:tabular-nums}
+  .pill.warn{background:#fff1e6;color:#c2410c}
+  .grid{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}
+  .tile{position:relative;height:76px;border-radius:16px;border:2px solid var(--line);background:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;padding:0}
+  .tile b{font-size:24px;line-height:1}
+  .tile small{font-size:12px;color:var(--muted);min-height:15px}
+  .tile.paid{background:var(--okbg);border-color:var(--okline)}
+  .tile.paid small{color:var(--ok);font-weight:700}
+  .tile.other{background:#f3fbf5;border-style:dashed}
+  .wifi{display:inline-block;width:20px;height:20px;border-radius:50%;flex:none;background:#edf1f4 url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%2394a3b8' stroke-width='2.6' stroke-linecap='round'%3E%3Cpath d='M5 12.5a10 10 0 0 1 14 0M8.5 16a5 5 0 0 1 7 0'/%3E%3Ccircle cx='12' cy='19.5' r='.8'/%3E%3C/svg%3E") center/14px no-repeat}
+  .wifi.on{background-color:var(--net);background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='2.6' stroke-linecap='round'%3E%3Cpath d='M5 12.5a10 10 0 0 1 14 0M8.5 16a5 5 0 0 1 7 0'/%3E%3Ccircle cx='12' cy='19.5' r='.8'/%3E%3C/svg%3E")}
+  .tile .wifi{position:absolute;top:5px;left:5px}
+  .hint{color:var(--muted);font-size:13px;margin:10px 0 0;text-align:center}
+  .cats{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  .cat{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;height:100px;border-radius:16px;border:0;font-size:15px}
+  .cat span{font-size:28px;line-height:1}
+  .cat small{font-size:13px;color:var(--muted);min-height:17px}
+  .cat.done small{color:var(--ok);font-weight:700}
+  .cat.power{background:#fef6c7}
+  .cat.cleaner{background:#e0f2fe}
+  .cat.supplies{background:#fde7f1}
+  .cat.upkeep{background:#ece9fe}
+  #expList{margin-top:12px}
+  .exp{display:flex;align-items:center;gap:10px;padding:11px 0;border-top:1px solid var(--line)}
+  .exp .ico{font-size:20px;width:26px;text-align:center}
+  .exp .lbl{flex:1}
+  .exp .amt{font-variant-numeric:tabular-nums}
+  .exp .who{color:var(--muted);font-size:12px}
+  .x{width:34px;height:34px;border-radius:50%;border:1px solid var(--line);background:#fff;color:var(--bad);font-size:20px;line-height:1;flex:none}
+  .sheet{position:fixed;inset:0;z-index:10;background:rgba(15,23,42,.45);display:flex;align-items:flex-end;justify-content:center}
+  .panel{background:#fff;width:100%;max-width:480px;border-radius:24px 24px 0 0;padding:18px 16px calc(18px + env(safe-area-inset-bottom));animation:up .18s ease-out}
+  @keyframes up{from{transform:translateY(24px);opacity:.5}}
+  .panel h2{font-size:19px;text-align:center;margin:0 0 6px}
+  .cap{display:block;color:var(--muted);font-size:13px;margin:12px 4px 4px}
+  .big{display:flex;align-items:center;justify-content:space-between;width:100%;min-height:62px;padding:0 18px;border-radius:16px;border:2px solid var(--line);background:#f8faf9;font-size:18px;font-weight:700}
+  .big[aria-pressed=true]{background:var(--okbg);border-color:var(--okline);color:var(--ok)}
+  .big.net[aria-pressed=true]{background:#dbeafe;border-color:#60a5fa;color:#1d4ed8}
+  .big.primary{justify-content:center;background:var(--brand);border-color:var(--brand);color:#fff;margin-top:14px}
+  .close{display:block;width:100%;margin-top:8px;padding:12px;border:0;background:none;color:var(--muted);font-size:16px}
+  .panel label{display:block;margin-top:12px;font-size:15px;color:var(--muted)}
+  .panel input{display:block;width:100%;margin-top:6px;padding:14px;font:inherit;font-size:22px;border:2px solid var(--line);border-radius:14px;color:var(--ink)}
+  .panel input:focus{outline:none;border-color:var(--brand)}
+  .chip{margin-top:10px;border:1px solid #99d5cb;background:#effaf7;color:var(--brand);border-radius:999px;padding:8px 14px;font-size:14px}
+  #msg{position:fixed;bottom:18px;left:50%;transform:translateX(-50%);z-index:20;max-width:92%;width:max-content;margin:0;background:#0f2a26;color:#fff;padding:11px 16px;border-radius:14px;font-size:15px;box-shadow:0 8px 24px rgba(0,0,0,.18)}
+  #msg:empty{display:none}
+  #msg.err{background:var(--bad)}
   #pad{position:relative;width:240px;height:240px;margin:12px auto;touch-action:none;user-select:none}
   #pad svg{position:absolute;inset:0;pointer-events:none}
   #pad .dot{position:absolute;width:56px;height:56px;margin:-28px;border-radius:50%;border:0;padding:0;background:transparent}
-  #pad .dot::after{content:'';position:absolute;inset:18px;border-radius:50%;background:#c5d0cd}
-  #pad .dot.on::after{background:#1F4E8C;inset:14px}
-  #pad.bad .dot.on::after{background:#a8322d}
+  #pad .dot::after{content:'';position:absolute;inset:18px;border-radius:50%;background:#cdd8d5}
+  #pad .dot.on::after{background:var(--brand);inset:14px}
+  #pad.bad .dot.on::after{background:var(--bad)}
 </style>
 </head>
 <body>
+<header>
+  <div class="top">
+    <div><h1>العمارة 09</h1><small>صفحة الأمين</small></div>
+    <button class="ghost" id="logout" type="button" hidden>خروج</button>
+  </div>
+</header>
 <main>
-  <h1>سانديك العمارة 09 · الأمين</h1>
-
-  <div class="card" id="login" hidden>
-    <p style="margin:0">باش تدخل، حل الرابط اللي صيفط ليك السانديك في واتساب. ديما حل نفس الرابط.</p>
+  <div class="card center" id="login" hidden>
+    <div class="emoji" aria-hidden="true">🔗</div>
+    <p>باش تدخل، حل الرابط اللي صيفط ليك السانديك في واتساب. ديما حل نفس الرابط.</p>
   </div>
 
-  <div class="card" id="lock" hidden>
-    <p style="margin:0;text-align:center">رسم الشكل باش تحل</p>
-    <div id="pad" dir="ltr" aria-label="رسم الشكل: جر صبعك على النقط"><svg viewBox="0 0 240 240"><polyline fill="none" stroke="#1F4E8C" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+  <div class="card center" id="lock" hidden>
+    <div class="emoji" aria-hidden="true">🔒</div>
+    <p>رسم الشكل باش تحل</p>
+    <div id="pad" dir="ltr" aria-label="رسم الشكل: جر صبعك على النقط"><svg viewBox="0 0 240 240"><polyline fill="none" stroke="#0f766e" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
   </div>
 
   <section id="app" hidden>
-    <div class="card bar">
-      <label>الشهر<input id="month" type="month" min="2027-01"></label>
-      <button class="ghost" id="logout" type="button">خروج</button>
+    <div class="card boxcard">
+      <div class="lbl">عندك فالصندوق</div>
+      <div class="sum"><span id="box">0</span><small>درهم</small></div>
+      <div class="split">
+        <div class="in"><small>دخل</small><b id="boxIn">0</b></div>
+        <div class="out"><small>خرج</small><b id="boxOut">0</b></div>
+      </div>
+      <div class="netline"><i class="wifi on" aria-hidden="true"></i><span>فلوس الأنترنت عندك: <b id="boxNet">0</b> درهم</span></div>
+      <small class="since">من يناير 2027، غير اللي سجلتي نتا</small>
     </div>
-    <p class="muted" id="who"></p>
-    <div class="card" id="list"></div>
+
+    <div class="card monthbar">
+      <button class="arrow" id="prev" type="button" aria-label="الشهر اللي فات">→</button>
+      <div class="mname"><b id="monthName"></b><small id="monthNote"></small></div>
+      <button class="arrow" id="next" type="button" aria-label="الشهر الجاي">←</button>
+    </div>
+
+    <div class="card">
+      <div class="sec"><h2>الخلاص</h2><span class="pill" id="paidCount"></span></div>
+      <div class="grid" id="grid"></div>
+      <p class="hint">ضغط على الشقة اللي عطاتك الفلوس</p>
+    </div>
+
+    <div class="card">
+      <div class="sec"><h2>المصاريف</h2><span class="pill warn" id="expTotal"></span></div>
+      <div class="cats" id="cats"></div>
+      <div id="expList"></div>
+    </div>
   </section>
-  <p id="msg" class="muted" role="status"></p>
 </main>
+
+<div class="sheet" id="aptSheet" hidden>
+  <div class="panel" role="dialog" aria-modal="true" aria-labelledby="aptTitle">
+    <h2 id="aptTitle"></h2>
+    <span class="cap">الواجب ديال الشهر</span>
+    <button class="big" id="payFee" type="button"></button>
+    <span class="cap" id="netCap">الأنترنت</span>
+    <button class="big net" id="payNet" type="button"></button>
+    <p class="hint" id="aptNote"></p>
+    <button class="close" id="aptClose" type="button">سد</button>
+  </div>
+</div>
+
+<div class="sheet" id="expSheet" hidden>
+  <form class="panel" id="expForm" role="dialog" aria-modal="true" aria-labelledby="expTitle">
+    <h2 id="expTitle"></h2>
+    <label>شحال خلصتي؟ (بالدرهم)<input id="expAmount" type="number" inputmode="decimal" min="0.01" step="any" required></label>
+    <div id="expLast"></div>
+    <label id="expNoteRow"><span id="expNoteLbl"></span><input id="expNote" type="text" maxlength="60" autocomplete="off"></label>
+    <button class="big primary" type="submit">زيد المصروف</button>
+    <button class="close" id="expClose" type="button">سد</button>
+  </form>
+</div>
+
+<p id="msg" role="status"></p>
 <script>
-/* The collector's page: marks which apartment paid a month, in Firebase (project sandik-2027).
+/* The collector's page (Firebase project sandik-2027): which apartment paid a month, what he spent for the building
+   (electricity, the cleaning lady, cleaning products, repairs), and what he holds since January 2027.
    No account to create: the syndic sends a link ending in #<invite code>. Opened in a browser with no session yet
    (another browser, WhatsApp's own viewer, cleared data), it signs in anonymously and saves amins/<uid> = {code};
    the rules let that uid in while invites/<code> exists. The syndic takes access back by deleting it.
    The code stays in the address, so the same link, or an icon made from the page, works in any browser.
    It only reads and writes months/<YYYY-MM> from January 2027 on; the rules allow nothing else. The collector sees nothing
    of the years before (old debts, phones, the apartments' files), which the syndic's app keeps in the same project.
-   Each document is one field, data, holding JSON text, as the syndic's app writes it.
-   A write is refused if the document changed since it was read, so the page reloads it and tries again. */
+   Each document is one field, data, holding JSON text, as the syndic's app writes it; what the collector marks carries
+   by: 'amin'. A write is refused if the document changed since it was read, so the page reloads it and tries again. */
 const KEY='AIzaSyCJ7h9t2kUnDVp6v-ZZIIx0K2d2c8pbRHo';
 const DB='projects/sandik-2027/databases/(default)/documents';
 const API='https://firestore.googleapis.com/v1/';
 const AUTH='https://';
 const APTS=22;
 const $=id=>document.getElementById(id);
-const say=(t,bad)=>{$('msg').textContent=t;$('msg').className=bad?'err':'muted'};
+let sayT=0;
+const say=(t,bad)=>{clearTimeout(sayT);$('msg').textContent=t;$('msg').className=bad?'err':'';if(t&&!bad)sayT=setTimeout(()=>say(''),4000)};
 
-let token='',tokenUntil=0,doc=null,busy=false;
+let token='',tokenUntil=0,docs={},busy=false,aptOpen=0,expCat='';
 const FEE=50,FIRST='2027-01';
 /* internet subscribers, as in the syndic's app (user, 2026-12-27); 19 pays internet on its own.
    ponytail: kept here, not read from the apartments (they hold the years before 2027). Change it when one joins or leaves. */
 const NETS={2:{},4:{},5:{},6:{},8:{},9:{},10:{},11:{},12:{},13:{},14:{},15:{},16:{},17:{},19:{own:true},21:{},22:{}};
 const NET=30; // internet, the syndic's own service: never in the building's cash
+/* the syndic's app expense kinds (cat) and the label it lists them by; name is what the collector reads */
+const CATS=[
+  {cat:'power',icon:'⚡',name:'الضو',label:'الكهرباء',monthly:true},
+  {cat:'cleaner',icon:'🧹',name:'مولات المناج',label:'النظافة',monthly:true},
+  {cat:'supplies',icon:'🧴',name:'منتوجات المناج',label:'مواد التنظيف',ask:'شنو شريتي؟'},
+  {cat:'upkeep',icon:'🔧',name:'الإصلاحات',label:'إصلاحات',ask:'شنو صلحتي؟'}];
+const MONTHS=['يناير','فبراير','مارس','أبريل','ماي','يونيو','يوليوز','غشت','شتنبر','أكتوبر','نونبر','دجنبر'];
+const shift=(id,k)=>{const t=+id.slice(0,4)*12+(+id.slice(5))-1+k;return Math.floor(t/12)+'-'+String(t%12+1).padStart(2,'0')};
+const now=new Date(),cur=now.getFullYear()+'-'+String(now.getMonth()+1).padStart(2,'0');
+const LAST=shift(cur>FIRST?cur:FIRST,12); // a year ahead, for those who pay in advance
+let ym=cur>FIRST?cur:FIRST;
 
 async function join(code){
   const r=await fetch(AUTH+'identitytoolkit.googleapis.com/v1/accounts:signUp?key='+KEY,{method:'POST',
@@ -117,6 +243,16 @@ async function read(path){
   const j=await r.json();
   return{data:JSON.parse(j.fields?.data?.stringValue||'{}'),time:j.updateTime};
 }
+/* all the months he may see, in one request; the rules still check each one */
+async function readAll(ids){
+  const r=await fetch(API+DB+':batchGet',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+await auth()},
+    body:JSON.stringify({documents:ids.map(id=>DB+'/months/'+id)})});
+  if(!r.ok)throw Object.assign(new Error('read '+r.status),{status:r.status});
+  const out={};
+  for(const x of await r.json())
+    if(x.found)out[x.found.name.split('/').pop()]={data:JSON.parse(x.found.fields?.data?.stringValue||'{}'),time:x.found.updateTime};
+  return out;
+}
 /* false when the document changed since it was read */
 async function write(path,data,time){
   const r=await fetch(API+DB+':commit',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+await auth()},
@@ -128,61 +264,117 @@ async function write(path,data,time){
   throw Object.assign(new Error('write '+r.status),{status:r.status});
 }
 
-const monthId=()=>$('month').value;
-/* same rules as the syndic's app: internet from its month on; without a mark it follows the 50 DH, unless the apartment pays it on its own */
+const range=()=>{const a=[];for(let id=FIRST;id<=LAST;id=shift(id,1))a.push(id);return a};
+const keepDoc=(id,x)=>{if(x)docs[id]=x;else delete docs[id]};
+const sum=(a,f)=>a.reduce((s,x)=>s+(Number(f(x))||0),0);
+const fmt=n=>(Math.round(n*100)/100).toLocaleString('fr-FR');
+const el=(tag,cls,text)=>{const e=document.createElement(tag);if(cls)e.className=cls;if(text!=null)e.textContent=text;return e};
+const monthName=id=>MONTHS[+id.slice(5)-1]+' '+id.slice(0,4);
+/* same rules as the syndic's app: without a mark the internet follows the 50 DH, unless the apartment pays it on its own */
 const netOn=n=>!!NETS[n];
 const netIsPaid=(d,n)=>{const o=d?.netPaid?.[n];return o===undefined?!NETS[n]?.own&&!!d?.paid?.[n]:!!o};
-function button(cls,on,text,label,click){
-  const b=document.createElement('button');
-  b.type='button';b.className=cls;b.setAttribute('aria-pressed',on);b.disabled=busy;
-  b.setAttribute('aria-label',label);b.textContent=text;b.onclick=click;return b;
-}
+/* what he holds: only what he marked himself. The syndic's own marks are his money, and internet is never the building's cash. */
+const feesIn=d=>sum(Object.keys(d.paid||{}),n=>d.by?.[n]==='amin'?d.paid[n]:0);
+const spent=d=>sum(d.expenses||[],e=>e.by==='amin'?e.amount:0);
+const netIn=d=>sum(Object.keys(d.netPaid||{}),n=>d.netPaid[n]===true&&d.netBy?.[n]==='amin'?NET:0);
+
 function render(){
-  const paid=doc?.data.paid||{};
-  $('list').replaceChildren(...Array.from({length:APTS},(_,i)=>{
-    const n=i+1,on=!!paid[n],row=document.createElement('div'),btns=document.createElement('div');
-    row.className='row';row.innerHTML='<b>الشقة '+n+'</b>';btns.className='btns';
-    if(netOn(n)){const net=netIsPaid(doc?.data,n);
-      btns.append(button('pay net',net,net?'أنترنت '+NET+' د ✓':'أنترنت '+NET+' د','الشقة '+n+(net?' خلصات الأنترنت':' ما خلصاتش الأنترنت'),()=>toggle(n,'net')))}
-    btns.append(button('pay',on,on?'خلصات '+paid[n]+' د':'ما خلصاتش','الشقة '+n+(on?' خلصات':' ما خلصاتش'),()=>toggle(n,'fee')));
-    row.append(btns);return row;
-  }));
+  const d=docs[ym]?.data||{},paid=d.paid||{},ex=d.expenses||[],all=Object.values(docs).map(x=>x.data);
+  const inn=sum(all,feesIn),out=sum(all,spent);
+  $('box').textContent=fmt(inn-out);$('boxIn').textContent=fmt(inn);$('boxOut').textContent=fmt(out);$('boxNet').textContent=fmt(sum(all,netIn));
+  $('monthName').textContent=monthName(ym);
+  $('monthNote').textContent=(ym===cur?'هاد الشهر · ':'')+'دخل '+fmt(feesIn(d))+' · خرج '+fmt(spent(d));
+  $('prev').disabled=busy||ym<=FIRST;$('next').disabled=busy||ym>=LAST;
+  $('paidCount').textContent=Object.keys(paid).filter(n=>paid[n]).length+' / '+APTS;
+  $('grid').replaceChildren(...Array.from({length:APTS},(_,i)=>tile(d,i+1)));
+  $('expTotal').textContent=fmt(sum(ex,e=>e.amount))+' د';
+  /* each kind says at a glance whether it was paid this month, by him or by the syndic */
+  $('cats').replaceChildren(...CATS.map(c=>{const t=sum(ex.filter(e=>e.cat===c.cat),e=>e.amount),b=el('button','cat '+c.cat+(t?' done':''));
+    b.type='button';b.disabled=busy;b.append(el('span','',c.icon),el('b','',c.name),el('small','',t?'✓ '+fmt(t)+' د':c.monthly?'مازال ما تخلص':''));
+    b.onclick=()=>openExp(c.cat);return b}));
+  $('expList').replaceChildren(...(ex.length?ex.map(expRow):[el('p','hint','ما كاين حتى مصروف هاد الشهر')]));
+  if(aptOpen)fillApt();
 }
+function tile(d,n){
+  const on=!!d.paid?.[n],mine=d.by?.[n]==='amin',b=el('button','tile'+(on?' paid':'')+(on&&!mine?' other':''));
+  b.type='button';
+  b.append(el('b','',n),el('small','',on?(mine?'✓ '+fmt(d.paid[n]):'السانديك'):''));
+  if(netOn(n))b.append(el('i','wifi'+(netIsPaid(d,n)?' on':'')));
+  b.setAttribute('aria-label','الشقة '+n+(on?' خلصات':' ما خلصاتش')+(netOn(n)?(netIsPaid(d,n)?'، الأنترنت خالص':'، الأنترنت ما خالصش'):''));
+  b.onclick=()=>{aptOpen=n;fillApt();$('aptSheet').hidden=false};
+  return b;
+}
+/* the syndic's marks show, but are not the collector's to undo */
+function fillApt(){
+  const n=aptOpen,d=docs[ym]?.data||{},on=!!d.paid?.[n],feeHis=on&&d.by?.[n]!=='amin';
+  const net=netOn(n),p=net&&netIsPaid(d,n),netHis=p&&d.netBy?.[n]!=='amin',f=$('payFee'),b=$('payNet');
+  $('aptTitle').textContent='الشقة '+n+' · '+monthName(ym);
+  f.setAttribute('aria-pressed',on);f.setAttribute('aria-label','الواجب '+FEE+' درهم');f.disabled=busy||feeHis;
+  f.replaceChildren(el('span','',on?'✓ خلصات':'ما خلصاتش'),el('span','',FEE+' درهم'));
+  $('netCap').hidden=b.hidden=!net;
+  b.setAttribute('aria-pressed',p);b.setAttribute('aria-label','الأنترنت '+NET+' درهم');b.disabled=busy||netHis;
+  b.replaceChildren(el('span','',p?'✓ خلصات':'ما خلصاتش'),el('span','',NET+' درهم'));
+  $('aptNote').textContent=feeHis||netHis?'اللي سجلو السانديك ما يتبدلش من هنا.':'';
+}
+function expRow(e){
+  const c=CATS.find(x=>x.cat===e.cat),r=el('div','exp');
+  r.append(el('span','ico',c?.icon||'💸'),el('span','lbl',e.label||c?.label||''),el('b','amt',fmt(e.amount)+' د'));
+  if(e.by!=='amin'){r.append(el('small','who','السانديك'));return r}
+  const x=el('button','x','×');x.type='button';x.disabled=busy;x.setAttribute('aria-label','حيد '+(e.label||''));
+  x.onclick=()=>{if(confirm('تحيد هاد المصروف؟ '+(e.label||'')+' '+fmt(e.amount)+' د'))
+    change(d=>{d.expenses=d.expenses.filter(y=>!(y.id===e.id&&y.by==='amin'));return 'تحيد المصروف'})};
+  r.append(x);return r;
+}
+function openExp(cat){
+  const c=CATS.find(x=>x.cat===cat),last=lastAmount(cat);expCat=cat;
+  $('expForm').reset();
+  $('expTitle').textContent=c.icon+' '+c.name+' · '+monthName(ym);
+  $('expNoteRow').hidden=!c.ask;$('expNoteLbl').textContent=c.ask?c.ask+' (ماشي ضروري)':'';
+  const chip=el('button','chip','بحال المرة اللي فاتت: '+fmt(last)+' د');chip.type='button';chip.onclick=()=>{$('expAmount').value=last};
+  $('expLast').replaceChildren(...(last?[chip]:[]));
+  $('expSheet').hidden=false;setTimeout(()=>$('expAmount').focus(),50);
+}
+/* the latest amount of that kind, in this month or before it, as far back as he can see */
+function lastAmount(cat){
+  for(let id=ym;id>=FIRST;id=shift(id,-1)){const e=(docs[id]?.data.expenses||[]).filter(x=>x.cat===cat).pop();if(e)return Number(e.amount)}
+  return 0;
+}
+function closeSheets(){aptOpen=0;expCat='';$('aptSheet').hidden=$('expSheet').hidden=true}
 async function load(){
   say('كنقرا…');
-  try{
-    if(!(monthId()>=FIRST))$('month').value=FIRST; // nothing before 2027, even typed by hand
-    doc=await read('months/'+monthId());
-    say('');render();
-  }catch(e){fail(e)}
+  try{docs=await readAll(range());say('');render()}catch(e){fail(e)}
 }
-async function toggle(n,kind){
+function go(k){const id=shift(ym,k);if(busy||id<FIRST||id>LAST)return;ym=id;closeSheets();render();load()}
+/* fn changes the month's latest version and says what was done, or returns null to leave it */
+async function change(fn){
   if(busy)return;busy=true;render();
   try{
     for(let tries=0;;tries++){
-      const cur=await read('months/'+monthId());
-      const d=cur?.data||{};
+      const id=ym,got=await read('months/'+id),d=got?.data||{};
       d.paid=d.paid||{};d.expenses=d.expenses||[];d.extras=d.extras||[];
-      let done;
-      if(kind==='net'){
-        const on=!netIsPaid(d,n);
-        d.netPaid={...d.netPaid,[n]:on};d.netBy={...d.netBy,[n]:'amin'};
-        done=on?'تسجل: الشقة '+n+' خلصات الأنترنت '+NET+' د':'تمسح الأنترنت ديال الشقة '+n;
-      }else{
-        const on=!d.paid[n];
-        if(on){d.paid[n]=FEE;if(d.exempt)delete d.exempt[n];d.by={...d.by,[n]:'amin'};
-          if(netOn(n)&&d.netPaid?.[n]===undefined)d.netPaid={...d.netPaid,[n]:false}} // 50 DH alone does not pay the internet
-        else{delete d.paid[n];if(d.by)delete d.by[n]}
-        done=on?'تسجل: الشقة '+n+' خلصات '+FEE+' د':'تمسح الأداء ديال الشقة '+n;
-      }
-      if(await write('months/'+monthId(),d,cur?.time)){
-        doc=await read('months/'+monthId());
-        say(done);break;
-      }
+      const done=fn(d);
+      if(done==null){keepDoc(id,got);say('اللي سجلو السانديك ما يتبدلش من هنا.',true);break}
+      if(await write('months/'+id,d,got?.time)){keepDoc(id,await read('months/'+id));say(done);break}
       if(tries>=2)throw new Error('changed');
     }
   }catch(e){fail(e)}
   busy=false;render();
+}
+function toggle(n,kind){
+  return change(d=>{
+    if(kind==='net'){
+      if(netIsPaid(d,n)&&d.netBy?.[n]!=='amin')return null;
+      const on=!netIsPaid(d,n);
+      d.netPaid={...d.netPaid,[n]:on};d.netBy={...d.netBy,[n]:'amin'};
+      return on?'تسجل: الشقة '+n+' خلصات الأنترنت '+NET+' د':'تمسح الأنترنت ديال الشقة '+n;
+    }
+    if(d.paid[n]&&d.by?.[n]!=='amin')return null;
+    const on=!d.paid[n];
+    if(on){d.paid[n]=FEE;if(d.exempt)delete d.exempt[n];d.by={...d.by,[n]:'amin'};
+      if(netOn(n)&&d.netPaid?.[n]===undefined)d.netPaid={...d.netPaid,[n]:false}} // 50 DH alone does not pay the internet
+    else{delete d.paid[n];if(d.by)delete d.by[n]}
+    return on?'تسجل: الشقة '+n+' خلصات '+FEE+' د':'تمسح الأداء ديال الشقة '+n;
+  });
 }
 function fail(e){
   if(e.login||e.status===401){show(false);say('دخل من جديد.',true);return}
@@ -214,20 +406,33 @@ document.addEventListener('visibilitychange',()=>{
 });
 function show(signed){
   const locked=signed&&!unlocked;
-  $('lock').hidden=!locked;
-  if(locked){$('login').hidden=true;$('app').hidden=true;$('who').textContent='';return}
+  $('lock').hidden=!locked;$('logout').hidden=!signed||locked;
+  if(locked||!signed)closeSheets();
+  if(locked){$('login').hidden=true;$('app').hidden=true;return}
   $('login').hidden=signed;$('app').hidden=!signed;
-  $('who').textContent=signed?'داخل كأمين. ضغط على الشقة اللي عطاتك الفلوس.':'';
-  if(signed)load();
+  if(signed){render();load()}
 }
 
 $('logout').onclick=()=>{if(!confirm('تخرج؟ غادي تحتاج الرابط ديال السانديك باش تدخل عاود.'))return;
   history.replaceState(null,'',location.pathname+location.search); // or reloading would sign in again
-  localStorage.removeItem('aminRefresh');token='';doc=null;unlocked=false;show(false);say('')};
-$('month').onchange=load;
+  localStorage.removeItem('aminRefresh');token='';docs={};unlocked=false;show(false);say('')};
+$('prev').onclick=()=>go(-1);
+$('next').onclick=()=>go(1);
+/* unmarking asks first: a second tap by mistake would erase a payment */
+const sure=(on,what)=>!on||confirm('تمسح '+what+' ديال الشقة '+aptOpen+'؟');
+$('payFee').onclick=()=>{if(sure(docs[ym]?.data.paid?.[aptOpen],'الخلاص'))toggle(aptOpen,'fee')};
+$('payNet').onclick=()=>{if(sure(netIsPaid(docs[ym]?.data,aptOpen),'الأنترنت'))toggle(aptOpen,'net')};
+$('aptClose').onclick=$('expClose').onclick=closeSheets;
+for(const s of['aptSheet','expSheet'])$(s).onclick=e=>{if(e.target.id===s)closeSheets()};
+document.addEventListener('keydown',e=>{if(e.key==='Escape')closeSheets()});
+$('expForm').onsubmit=e=>{e.preventDefault();
+  const c=CATS.find(x=>x.cat===expCat),amount=Math.round(Number($('expAmount').value)*100)/100,note=$('expNote').value.trim();
+  if(!c||!(amount>0))return;
+  const label=(c.ask&&note)||c.label;
+  closeSheets();
+  change(d=>{d.expenses.push({id:'e'+Date.now(),label,cat:c.cat,amount,by:'amin'});return 'تزاد: '+label+' '+fmt(amount)+' د'});
+};
 
-const now=new Date(),cur=now.getFullYear()+'-'+String(now.getMonth()+1).padStart(2,'0');
-$('month').value=cur<FIRST?FIRST:cur;
 function boot(){
   const code=location.hash.slice(1),signed=!!localStorage.getItem('aminRefresh');
   if(signed||!/^[A-Za-z0-9]{10,64}$/.test(code))return show(signed);
