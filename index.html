@@ -176,8 +176,10 @@
    (electricity, the cleaning lady, cleaning products, repairs), and what he holds since January 2027.
    No account to create: the syndic sends a link ending in #<invite code>. Opened in a browser with no session yet
    (another browser, WhatsApp's own viewer, cleared data), it signs in anonymously and saves amins/<uid> = {code};
-   the rules let that uid in while invites/<code> exists. The syndic takes access back by deleting it.
-   The code stays in the address, so the same link, or an icon made from the page, works in any browser.
+   the rules let that uid in while invites/<code> exists. The syndic takes access back by deleting it: the only way out.
+   The code stays in the address, so the same link, or an icon made from the page, works in any browser. The browser keeps
+   it too (aminCode): when the sign-in is lost (an old page in another tab erased it, its invite was replaced by a new link)
+   the page signs in again by itself. خروج only locks the page; the L pattern opens it again.
    It only reads and writes months/<YYYY-MM> from January 2027 on; the rules allow nothing else. The collector sees nothing
    of the years before (old debts, phones, the apartments' files), which the syndic's app keeps in the same project.
    Each document is one field, data, holding JSON text, as the syndic's app writes it; what the collector marks carries
@@ -209,7 +211,14 @@ const now=new Date(),cur=now.getFullYear()+'-'+String(now.getMonth()+1).padStart
 const LAST=shift(cur>FIRST?cur:FIRST,12); // a year ahead, for those who pay in advance
 let ym=cur>FIRST?cur:FIRST;
 
-async function join(code){
+const codeOk=c=>/^[A-Za-z0-9]{10,64}$/.test(c||'');
+const linkCode=()=>{const c=location.hash.slice(1);return codeOk(c)?c:''};
+const signedIn=()=>!!localStorage.getItem('aminRefresh')||codeOk(localStorage.getItem('aminCode'));
+const forget=()=>{localStorage.removeItem('aminRefresh');localStorage.removeItem('aminCode');token=''};
+/* a new anonymous sign-in tied to the code, one at a time; a refused code (its invite deleted) throws {revoked} */
+let joining=null;
+const join=code=>joining||(joining=signIn(code).finally(()=>{joining=null}));
+async function signIn(code){
   const r=await fetch(AUTH+'identitytoolkit.googleapis.com/v1/accounts:signUp?key='+KEY,{method:'POST',
     headers:{'Content-Type':'application/json'},body:JSON.stringify({returnSecureToken:true})});
   const j=await r.json().catch(()=>({}));
@@ -217,27 +226,45 @@ async function join(code){
   token=j.idToken;tokenUntil=Date.now()+(Number(j.expiresIn)-60)*1000;
   const w=await fetch(API+DB+':commit',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+token},
     body:JSON.stringify({writes:[{update:{name:DB+'/amins/'+j.localId,fields:{code:{stringValue:code}}},currentDocument:{exists:false}}]})});
-  if(!w.ok)throw Object.assign(new Error('join'),{status:w.status});
-  localStorage.setItem('aminRefresh',j.refreshToken); // this browser stays signed in until he signs out
+  if(!w.ok){token='';throw Object.assign(new Error('join'),{status:w.status,revoked:w.status===403})}
+  localStorage.setItem('aminRefresh',j.refreshToken);localStorage.setItem('aminCode',code);
 }
 function keep(id,refresh,secs){
   token=id;tokenUntil=Date.now()+(Number(secs)-60)*1000;
   localStorage.setItem('aminRefresh',refresh);
 }
+/* a token for Firestore; with no sign-in left in this browser, signs in again with the saved code */
 async function auth(){
   if(token&&Date.now()<tokenUntil)return token;
   const refresh=localStorage.getItem('aminRefresh');
-  if(!refresh)throw Object.assign(new Error('login'),{login:true});
-  const r=await fetch(AUTH+'securetoken.googleapis.com/v1/token?key='+KEY,{method:'POST',
-    headers:{'Content-Type':'application/x-www-form-urlencoded'},body:'grant_type=refresh_token&refresh_token='+encodeURIComponent(refresh)});
-  const j=await r.json().catch(()=>({}));
-  if(!r.ok){localStorage.removeItem('aminRefresh');throw Object.assign(new Error('login'),{login:true})}
-  keep(j.id_token,j.refresh_token,j.expires_in);
+  if(refresh){
+    const r=await fetch(AUTH+'securetoken.googleapis.com/v1/token?key='+KEY,{method:'POST',
+      headers:{'Content-Type':'application/x-www-form-urlencoded'},body:'grant_type=refresh_token&refresh_token='+encodeURIComponent(refresh)});
+    const j=await r.json().catch(()=>({}));
+    if(r.ok){keep(j.id_token,j.refresh_token,j.expires_in);return token}
+    if(r.status>=500)throw new Error('auth '+r.status); // Firebase down: keep the sign-in for later
+    localStorage.removeItem('aminRefresh');
+  }
+  return again();
+}
+async function again(){
+  const code=localStorage.getItem('aminCode');
+  if(!codeOk(code))throw Object.assign(new Error('login'),{login:true});
+  await join(code);
   return token;
+}
+/* one Firestore request. Refused (401, 403) means this sign-in lost its access: another page erased it, or its invite
+   was replaced by a new link. It tries once more, with a fresh token or a new sign-in from the saved code. */
+async function api(url,opt={}){
+  for(let tries=0;;tries++){
+    const r=await fetch(url,{...opt,headers:{...opt.headers,Authorization:'Bearer '+await auth()}});
+    if(r.status!==401&&r.status!==403||tries)return r;
+    token='';if(r.status===403)localStorage.removeItem('aminRefresh');
+  }
 }
 /* null when the document does not exist yet */
 async function read(path){
-  const r=await fetch(API+DB+'/'+path,{headers:{Authorization:'Bearer '+await auth()}});
+  const r=await api(API+DB+'/'+path);
   if(r.status===404)return null;
   if(!r.ok)throw Object.assign(new Error('read '+r.status),{status:r.status});
   const j=await r.json();
@@ -245,7 +272,7 @@ async function read(path){
 }
 /* all the months he may see, in one request; the rules still check each one */
 async function readAll(ids){
-  const r=await fetch(API+DB+':batchGet',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+await auth()},
+  const r=await api(API+DB+':batchGet',{method:'POST',headers:{'Content-Type':'application/json'},
     body:JSON.stringify({documents:ids.map(id=>DB+'/months/'+id)})});
   if(!r.ok)throw Object.assign(new Error('read '+r.status),{status:r.status});
   const out={};
@@ -255,7 +282,7 @@ async function readAll(ids){
 }
 /* false when the document changed since it was read */
 async function write(path,data,time){
-  const r=await fetch(API+DB+':commit',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+await auth()},
+  const r=await api(API+DB+':commit',{method:'POST',headers:{'Content-Type':'application/json'},
     body:JSON.stringify({writes:[{update:{name:DB+'/'+path,fields:{data:{stringValue:JSON.stringify(data)}}},
       currentDocument:time?{updateTime:time}:{exists:false}}]})});
   if(r.ok)return true;
@@ -376,9 +403,10 @@ function toggle(n,kind){
     return on?'تسجل: الشقة '+n+' خلصات '+FEE+' د':'تمسح الأداء ديال الشقة '+n;
   });
 }
+/* only a refused code (the syndic deleted its invite) ends the access; anything else leaves him in */
 function fail(e){
-  if(e.login||e.status===401){show(false);say('دخل من جديد.',true);return}
-  if(e.status===403){localStorage.removeItem('aminRefresh');token='';show(false);say('الرابط ما بقاش صالح. طلب رابط جديد من السانديك.',true);return}
+  if(e.revoked){forget();show(false);say('الرابط ما بقاش صالح. طلب رابط جديد من السانديك.',true);return}
+  if(e.login){show(false);say('حل الرابط اللي صيفط ليك السانديك في واتساب.',true);return}
   say(e.message==='changed'?'تبدل الشهر من جهة أخرى. عاود.':'ما خدماتش. شوف الأنترنت وعاود.',true);
 }
 /* Pattern L (dots 1-4-7-8-9, numbered left to right, top to bottom) each time the page opens, and again after
@@ -402,9 +430,10 @@ function lockPad(){
 lockPad();
 document.addEventListener('visibilitychange',()=>{
   if(document.hidden)hiddenAt=Date.now();
-  else if(unlocked&&Date.now()-hiddenAt>60e3&&localStorage.getItem('aminRefresh')){unlocked=false;show(true)}
+  else if(unlocked&&Date.now()-hiddenAt>60e3&&signedIn()){unlocked=false;show(true)}
 });
 function show(signed){
+  if(!signed)unlocked=false;
   const locked=signed&&!unlocked;
   $('lock').hidden=!locked;$('logout').hidden=!signed||locked;
   if(locked||!signed)closeSheets();
@@ -413,9 +442,8 @@ function show(signed){
   if(signed){render();load()}
 }
 
-$('logout').onclick=()=>{if(!confirm('تخرج؟ غادي تحتاج الرابط ديال السانديك باش تدخل عاود.'))return;
-  history.replaceState(null,'',location.pathname+location.search); // or reloading would sign in again
-  localStorage.removeItem('aminRefresh');token='';docs={};unlocked=false;show(false);say('')};
+/* خروج locks: the L pattern opens it again, no link needed (user: "yadkhol wyakhroj wa9t lli bgha") */
+$('logout').onclick=()=>{unlocked=false;show(true)};
 $('prev').onclick=()=>go(-1);
 $('next').onclick=()=>go(1);
 /* unmarking asks first: a second tap by mistake would erase a payment */
@@ -434,11 +462,15 @@ $('expForm').onsubmit=e=>{e.preventDefault();
 };
 
 function boot(){
-  const code=location.hash.slice(1),signed=!!localStorage.getItem('aminRefresh');
-  if(signed||!/^[A-Za-z0-9]{10,64}$/.test(code))return show(signed);
+  const c=linkCode();
+  if(c)localStorage.setItem('aminCode',c); // the latest link wins
+  if(!c||localStorage.getItem('aminRefresh'))return show(signedIn());
   say('كندخل…');
-  return join(code).then(()=>{say('');show(true)},e=>{show(false);say(e.status===403?'الرابط ما صالحش. طلب رابط جديد من السانديك.':'ما خدماتش. شوف الأنترنت وحل الرابط عاود.',true)});
+  return join(c).then(()=>{say('');show(true)},e=>{if(e.revoked)forget();show(signedIn());
+    say(e.revoked?'الرابط ما صالحش. طلب رابط جديد من السانديك.':'ما خدماتش. شوف الأنترنت وعاود.',true)});
 }
+/* the link opened again in this same tab only changes the part after #, which does not reload the page */
+window.addEventListener('hashchange',()=>{if(linkCode())boot()});
 boot();
 </script>
 </body>
