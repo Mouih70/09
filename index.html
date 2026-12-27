@@ -27,6 +27,12 @@
   .bar label{flex:1;margin:0}
   #msg{min-height:20px}
   .err{color:#a8322d}
+  #pad{position:relative;width:240px;height:240px;margin:12px auto;touch-action:none;user-select:none}
+  #pad svg{position:absolute;inset:0;pointer-events:none}
+  #pad .dot{position:absolute;width:56px;height:56px;margin:-28px;border-radius:50%;border:0;padding:0;background:transparent}
+  #pad .dot::after{content:'';position:absolute;inset:18px;border-radius:50%;background:#c5d0cd}
+  #pad .dot.on::after{background:#1F4E8C;inset:14px}
+  #pad.bad .dot.on::after{background:#a8322d}
 </style>
 </head>
 <body>
@@ -35,6 +41,11 @@
 
   <div class="card" id="login" hidden>
     <p style="margin:0">باش تدخل، حل الرابط اللي صيفط ليك السانديك في واتساب. غير مرة وحدة: من بعد كتبقى داخل.</p>
+  </div>
+
+  <div class="card" id="lock" hidden>
+    <p style="margin:0;text-align:center">رسم الشكل باش تحل</p>
+    <div id="pad" dir="ltr" aria-label="رسم الشكل: جر صبعك على النقط"><svg viewBox="0 0 240 240"><polyline fill="none" stroke="#1F4E8C" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
   </div>
 
   <section id="app" hidden>
@@ -182,7 +193,33 @@ function fail(e){
   if(e.status===403){localStorage.removeItem('aminRefresh');token='';show(false);say('الرابط ما بقاش صالح. طلب رابط جديد من السانديك.',true);return}
   say(e.message==='changed'?'تبدل الشهر من جهة أخرى. عاود.':'ما خدماتش. شوف الأنترنت وعاود.',true);
 }
+/* Pattern L (dots 1-4-7-8-9, numbered left to right, top to bottom) each time the page opens, and again after
+   a minute away: it keeps out someone who picks up the collector's phone. Not a password: the sign-in stays the link. */
+const PATTERN='14789';
+let unlocked=false,hiddenAt=0;
+function lockPad(){
+  const pad=$('pad'),line=pad.querySelector('polyline'),dots=[];let seq=[],drawing=false;
+  for(let i=0;i<9;i++){const d=document.createElement('button');d.type='button';d.className='dot';d.dataset.n=i+1;d.tabIndex=-1;
+    d.style.left=(40+80*(i%3))+'px';d.style.top=(40+80*Math.floor(i/3))+'px';pad.append(d);dots.push(d)}
+  const draw=()=>line.setAttribute('points',seq.map(n=>(40+80*((n-1)%3))+','+(40+80*Math.floor((n-1)/3))).join(' '));
+  const add=e=>{const d=document.elementFromPoint(e.clientX,e.clientY);
+    if(d?.classList.contains('dot')&&!seq.includes(+d.dataset.n)){seq.push(+d.dataset.n);d.classList.add('on');draw()}};
+  const reset=()=>{seq=[];pad.classList.remove('bad');dots.forEach(d=>d.classList.remove('on'));draw()};
+  pad.onpointerdown=e=>{e.preventDefault();reset();drawing=true;pad.setPointerCapture(e.pointerId);add(e)};
+  pad.onpointermove=e=>{if(drawing)add(e)};
+  pad.onpointerup=pad.onpointercancel=()=>{if(!drawing)return;drawing=false;
+    if(seq.join('')===PATTERN){reset();unlocked=true;say('');show(true)}
+    else if(seq.length){pad.classList.add('bad');say('الشكل غالط. عاود.',true);setTimeout(reset,600)}};
+}
+lockPad();
+document.addEventListener('visibilitychange',()=>{
+  if(document.hidden)hiddenAt=Date.now();
+  else if(unlocked&&Date.now()-hiddenAt>60e3&&localStorage.getItem('aminRefresh')){unlocked=false;show(true)}
+});
 function show(signed){
+  const locked=signed&&!unlocked;
+  $('lock').hidden=!locked;
+  if(locked){$('login').hidden=true;$('app').hidden=true;$('who').textContent='';return}
   $('login').hidden=signed;$('app').hidden=!signed;
   $('who').textContent=signed?'داخل كأمين. ضغط على الشقة اللي عطاتك الفلوس.':'';
   if(signed)load();
@@ -198,7 +235,7 @@ function boot(){
   if(!/^[A-Za-z0-9]{20,64}$/.test(code)||localStorage.getItem('aminRefresh'))return show(!!localStorage.getItem('aminRefresh'));
   history.replaceState(null,'',location.pathname+location.search); // the code leaves the address bar
   say('كندخل…');
-  return join(code).then(()=>show(true),e=>{show(false);say(e.status===403?'الرابط ما صالحش. طلب رابط جديد من السانديك.':'ما خدماتش. شوف الأنترنت وحل الرابط عاود.',true)});
+  return join(code).then(()=>{unlocked=true;show(true)},e=>{show(false);say(e.status===403?'الرابط ما صالحش. طلب رابط جديد من السانديك.':'ما خدماتش. شوف الأنترنت وحل الرابط عاود.',true)});
 }
 boot();
 </script>
