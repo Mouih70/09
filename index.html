@@ -1,0 +1,171 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<title>سانديك 2027 · الأمين</title>
+<style>
+  body{margin:0;font-family:system-ui,sans-serif;background:#f1f4f3;color:#1d2b28}
+  main{max-width:520px;margin:0 auto;padding:16px}
+  h1{font-size:20px;margin:8px 0 16px}
+  .card{background:#fff;border:1px solid #d9e1df;border-radius:14px;padding:16px;margin-bottom:12px}
+  label{display:block;margin:0 0 10px;font-size:14px}
+  input{display:block;width:100%;box-sizing:border-box;margin-top:4px;padding:10px;font-size:16px;border:1px solid #c5d0cd;border-radius:10px}
+  button{font:inherit;cursor:pointer;border-radius:10px;border:1px solid #1F4E8C;padding:10px 14px}
+  .primary{background:#1F4E8C;color:#fff}
+  .ghost{background:#fff;color:#1F4E8C}
+  .row{display:flex;align-items:center;justify-content:space-between;padding:12px 0;border-top:1px solid #edf1f0}
+  .row:first-child{border-top:0}
+  .row b{font-size:17px}
+  .pay{min-width:110px}
+  .pay[aria-pressed=true]{background:#0E6F60;border-color:#0E6F60;color:#fff}
+  .muted{color:#5f6f6b;font-size:14px}
+  .bar{display:flex;gap:8px;align-items:end}
+  .bar label{flex:1;margin:0}
+  #msg{min-height:20px}
+  .err{color:#a8322d}
+</style>
+</head>
+<body>
+<main>
+  <h1>سانديك العمارة 09 · الأمين</h1>
+
+  <form class="card" id="login" hidden>
+    <label>الإيميل<input id="email" type="email" autocomplete="username" required></label>
+    <label>كلمة السر<input id="password" type="password" autocomplete="current-password" required></label>
+    <button class="primary" type="submit">دخول</button>
+  </form>
+
+  <section id="app" hidden>
+    <div class="card bar">
+      <label>الشهر<input id="month" type="month" min="2027-01"></label>
+      <button class="ghost" id="logout" type="button">خروج</button>
+    </div>
+    <p class="muted" id="who"></p>
+    <div class="card" id="list"></div>
+  </section>
+  <p id="msg" class="muted" role="status"></p>
+</main>
+<script>
+/* The collector's page: signs in to Firebase (project sandik-2027) and marks which apartment paid a month.
+   It only reads and writes months/<YYYY-MM> (and reads settings/main for the fee); the rules allow nothing else.
+   Each document is one field, data, holding JSON text, as the syndic's app writes it.
+   A write is refused if the document changed since it was read, so the page reloads it and tries again. */
+const KEY='AIzaSyCJ7h9t2kUnDVp6v-ZZIIx0K2d2c8pbRHo';
+const DB='projects/sandik-2027/databases/(default)/documents';
+const API='https://firestore.googleapis.com/v1/';
+const AUTH='https://';
+const APTS=22;
+const $=id=>document.getElementById(id);
+const say=(t,bad)=>{$('msg').textContent=t;$('msg').className=bad?'err':'muted'};
+
+let token='',tokenUntil=0,fee=50,doc=null,busy=false;
+
+async function signIn(email,password){
+  const r=await fetch(AUTH+'identitytoolkit.googleapis.com/v1/accounts:signInWithPassword?key='+KEY,{method:'POST',
+    headers:{'Content-Type':'application/json'},body:JSON.stringify({email,password,returnSecureToken:true})});
+  const j=await r.json().catch(()=>({}));
+  if(!r.ok)throw Object.assign(new Error('login'),{status:r.status});
+  keep(j.idToken,j.refreshToken,j.expiresIn,email);
+}
+function keep(id,refresh,secs,email){
+  token=id;tokenUntil=Date.now()+(Number(secs)-60)*1000;
+  localStorage.setItem('aminRefresh',refresh);if(email)localStorage.setItem('aminEmail',email);
+}
+async function auth(){
+  if(token&&Date.now()<tokenUntil)return token;
+  const refresh=localStorage.getItem('aminRefresh');
+  if(!refresh)throw Object.assign(new Error('login'),{login:true});
+  const r=await fetch(AUTH+'securetoken.googleapis.com/v1/token?key='+KEY,{method:'POST',
+    headers:{'Content-Type':'application/x-www-form-urlencoded'},body:'grant_type=refresh_token&refresh_token='+encodeURIComponent(refresh)});
+  const j=await r.json().catch(()=>({}));
+  if(!r.ok){localStorage.removeItem('aminRefresh');throw Object.assign(new Error('login'),{login:true})}
+  keep(j.id_token,j.refresh_token,j.expires_in);
+  return token;
+}
+/* null when the document does not exist yet */
+async function read(path){
+  const r=await fetch(API+DB+'/'+path,{headers:{Authorization:'Bearer '+await auth()}});
+  if(r.status===404)return null;
+  if(!r.ok)throw Object.assign(new Error('read '+r.status),{status:r.status});
+  const j=await r.json();
+  return{data:JSON.parse(j.fields?.data?.stringValue||'{}'),time:j.updateTime};
+}
+/* false when the document changed since it was read */
+async function write(path,data,time){
+  const r=await fetch(API+DB+':commit',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+await auth()},
+    body:JSON.stringify({writes:[{update:{name:DB+'/'+path,fields:{data:{stringValue:JSON.stringify(data)}}},
+      currentDocument:time?{updateTime:time}:{exists:false}}]})});
+  if(r.ok)return true;
+  const j=await r.json().catch(()=>({}));
+  if(['FAILED_PRECONDITION','ALREADY_EXISTS','NOT_FOUND','ABORTED'].includes(j.error?.status))return false;
+  throw Object.assign(new Error('write '+r.status),{status:r.status});
+}
+
+const monthId=()=>$('month').value;
+function render(){
+  const paid=doc?.data.paid||{};
+  $('list').replaceChildren(...Array.from({length:APTS},(_,i)=>{
+    const n=i+1,on=!!paid[n],row=document.createElement('div'),b=document.createElement('button');
+    row.className='row';row.innerHTML='<b>الشقة '+n+'</b>';
+    b.type='button';b.className='pay';b.setAttribute('aria-pressed',on);b.disabled=busy;
+    b.setAttribute('aria-label','الشقة '+n+(on?' خلصات':' ما خلصاتش'));
+    b.textContent=on?'خلصات '+paid[n]+' د':'ما خلصاتش';
+    b.onclick=()=>toggle(n);
+    row.append(b);return row;
+  }));
+}
+async function load(){
+  say('كنقرا…');
+  try{
+    const s=await read('settings/main');if(s?.data.fee)fee=s.data.fee;
+    doc=await read('months/'+monthId());
+    say('');render();
+  }catch(e){fail(e)}
+}
+async function toggle(n){
+  if(busy)return;busy=true;render();
+  try{
+    for(let tries=0;;tries++){
+      const cur=await read('months/'+monthId());
+      const d=cur?.data||{};
+      d.paid=d.paid||{};d.expenses=d.expenses||[];d.extras=d.extras||[];
+      const on=!d.paid[n];
+      if(on){d.paid[n]=fee;if(d.exempt)delete d.exempt[n];d.by={...d.by,[n]:localStorage.getItem('aminEmail')||''}}
+      else{delete d.paid[n];if(d.by)delete d.by[n]}
+      if(await write('months/'+monthId(),d,cur?.time)){
+        doc=await read('months/'+monthId());
+        say(on?'تسجل: الشقة '+n+' خلصات '+fee+' د':'تمسح الأداء ديال الشقة '+n);break;
+      }
+      if(tries>=2)throw new Error('changed');
+    }
+  }catch(e){fail(e)}
+  busy=false;render();
+}
+function fail(e){
+  if(e.login||e.status===401){show(false);say('دخل من جديد.',true);return}
+  if(e.status===403){say('هاد الحساب ما عندوش الحق.',true);return}
+  say(e.message==='changed'?'تبدل الشهر من جهة أخرى. عاود.':'ما خدماتش. شوف الأنترنت وعاود.',true);
+}
+function show(signed){
+  $('login').hidden=signed;$('app').hidden=!signed;
+  $('who').textContent=signed?'داخل بـ '+(localStorage.getItem('aminEmail')||''):'';
+  if(signed)load();
+}
+
+$('login').onsubmit=async e=>{
+  e.preventDefault();say('كندخل…');
+  try{await signIn($('email').value.trim(),$('password').value);$('password').value='';show(true)}
+  catch(err){say(err.status===400?'الإيميل ولا كلمة السر غالطين.':'ما خدماتش. شوف الأنترنت.',true)}
+};
+$('logout').onclick=()=>{localStorage.removeItem('aminRefresh');token='';doc=null;show(false);say('')};
+$('month').onchange=load;
+
+const now=new Date(),cur=now.getFullYear()+'-'+String(now.getMonth()+1).padStart(2,'0');
+$('month').value=cur<'2027-01'?'2027-01':cur;
+$('email').value=localStorage.getItem('aminEmail')||'';
+show(!!localStorage.getItem('aminRefresh'));
+</script>
+</body>
+</html>
