@@ -230,7 +230,7 @@ const now=new Date(),cur=now.getFullYear()+'-'+String(now.getMonth()+1).padStart
 $('month').value=cur<FIRST?FIRST:cur;
 function boot(){
   const code=location.hash.slice(1),signed=!!localStorage.getItem('aminRefresh');
-  if(signed||!/^[A-Za-z0-9]{20,64}$/.test(code))return show(signed);
+  if(signed||!/^[A-Za-z0-9]{10,64}$/.test(code))return show(signed);
   say('كندخل…');
   return join(code).then(()=>{say('');show(true)},e=>{show(false);say(e.status===403?'الرابط ما صالحش. طلب رابط جديد من السانديك.':'ما خدماتش. شوف الأنترنت وحل الرابط عاود.',true)});
 }
